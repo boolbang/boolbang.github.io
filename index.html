@@ -608,10 +608,11 @@
       // iframe 안의 확대 보기 상태를 메시지로 전달받아 여기서 기억한다.
       let portfolioLightboxOpen = false;
 
-      function setPortfolioLightboxOpen(open) {
+      function setPortfolioLightboxOpen(open, dark = true) {
         portfolioLightboxOpen = open;
         // 확대 보기 배경이 검정이라 검은 X 버튼이 묻힌다 → 흰 원 + 검은 X로 반전
-        portfolioModal.classList.toggle("has-dark-frame", open);
+        // (작업 모음(/works/)의 크게 보기는 흰 바탕이라 dark:false로 와서 그대로 둔다)
+        portfolioModal.classList.toggle("has-dark-frame", open && dark);
       }
 
       // 확대 보기가 열려 있으면 iframe에 닫기를 요청하고 true를 반환(모달은 유지)
@@ -650,8 +651,8 @@
         }
       });
 
-      // === 포트폴리오 탭 딥링크 (URL 해시: #video, #photo, #3d, #sketch, #etc) ===
-      const PORTFOLIO_TAB_KEYS = ["video", "photo", "3d", "sketch", "etc"];
+      // === 포트폴리오 탭 딥링크 (URL 해시: #featured, #video, #photo, #3d, #sketch, #etc) ===
+      const PORTFOLIO_TAB_KEYS = ["featured", "video", "photo", "3d", "sketch", "etc"];
       function setPortfolioHash(key) {
         // replaceState로 히스토리 항목을 늘리지 않고 주소만 갱신 (뒤로가기=모달닫기 유지)
         history.replaceState(history.state, "", "#" + key);
@@ -672,7 +673,7 @@
         if (d.source === "boolbang-portfolio" && d.key) setPortfolioHash(d.key);
         // iframe 안 확대 보기가 열리고 닫힐 때 → X 버튼 동작/색을 전환
         else if (d.source === "boolbang-lightbox") {
-          setPortfolioLightboxOpen(!!d.open);
+          setPortfolioLightboxOpen(!!d.open, d.dark !== false);
         }
       });
       // 최초 로드 시 해시가 유효한 탭이면 포트폴리오를 그 탭으로 바로 연다 (공유 링크)

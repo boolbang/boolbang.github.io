@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Works | 불방 인터랙티브</title>
 <meta name="description" content="불방 인터랙티브 작업 모음" />
-<!-- 고객 전달용 단독 페이지. 메인(index.html)에서는 링크하지 않고 주소(/works/)로만 공유한다 -->
+<!-- 고객 전달용 단독 페이지. 메인(index.html)에서는 링크하지 않고 주소(/works/)로만 공유한다.
+     단, 메인 포트폴리오 모달의 첫 화면(대표작 탭)이 /works/?w&embed 로 이 페이지를 끼워 쓴다 -->
 <meta name="robots" content="noindex" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="불방 인터랙티브" />
@@ -314,11 +315,12 @@ const vStage = document.getElementById("vStage");
 // 열 때 브라우저 기록에 한 칸을 넣어 두어, 휴대폰·PC의 '뒤로가기'가 페이지를 떠나지 않고 창만 닫게 한다
 function openViewer(html) {
   vStage.innerHTML = html;
-  if (!viewer.classList.contains("open")) history.pushState({ viewer: true }, "");
+  if (!viewer.classList.contains("open")) { history.pushState({ viewer: true }, ""); tellModal(true); }
   viewer.classList.add("open");
   document.body.classList.add("lock");
 }
 function hideViewer() {
+  if (viewer.classList.contains("open")) tellModal(false);
   viewer.classList.remove("open");
   document.body.classList.remove("lock");
   vStage.innerHTML = ""; // 플레이어를 지워 재생·요금을 멈춘다
@@ -348,6 +350,35 @@ viewer.onclick = e => { if (!e.target.closest(".vframe")) closeViewer(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && viewer.classList.contains("open")) closeViewer(); });
 // 다른 탭으로 가면 열린 영상은 닫는다 (요금 방지)
 document.addEventListener("visibilitychange", () => { if (document.hidden && vStage.querySelector("iframe")) closeViewer(); });
+
+/* ── 메인 포트폴리오 모달 안에 끼워 쓸 때 (?embed) ── */
+const EMBED = new URLSearchParams(location.search).has("embed");
+// 크게 보기가 열리고 닫힘을 메인(index.html)에 알려, 모달 X가 크게 보기부터 닫게 한다
+function tellModal(open) {
+  if (EMBED && window.top !== window) window.top.postMessage({ source: "boolbang-lightbox", open, dark: false }, location.origin);
+}
+if (EMBED) {
+  // 목차·Top·Contact의 #링크가 기록을 쌓으면 모달의 뒤로가기/닫기가 꼬인다 → 스크롤만
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    e.preventDefault();
+    const t = document.querySelector(a.getAttribute("href"));
+    if (t) t.scrollIntoView({ behavior: "smooth" });
+  });
+  // 모달 X → 크게 보기만 닫기 / 다른 탭으로 가거나 모달을 닫으면 → 처음 상태로
+  window.addEventListener("message", e => {
+    if (e.origin !== location.origin) return;
+    const d = e.data || {};
+    if (d.source === "boolbang-close-lightbox" && viewer.classList.contains("open")) closeViewer();
+    else if (d.source === "boolbang-reset-portfolio") {
+      hideViewer();
+      history.replaceState(null, "", location.pathname + location.search);
+      setFilter("All");
+      window.scrollTo(0, 0);
+    }
+  });
+}
 </script>
 </body>
 </html>
