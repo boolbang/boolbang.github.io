@@ -694,6 +694,17 @@
 
       // 게임: 모달 없이 게임 페이지로 바로 이동 (index의 href="/html/slot_index.html")
 
+      // === 휴대폰에서 영상 전체화면 → 자동 가로 화면 ===
+      // 포트폴리오(대표작·비디오 탭) 안 플레이어가 전체화면이 되면 바깥 문서인 여기서도
+      // fullscreenchange가 온다. 그때 화면을 가로로 고정하고, 전체화면을 끝내면 풀어 준다.
+      // (안드로이드 크롬 등 지원 브라우저만. 아이폰은 자체 플레이어가 기울기에 따라 돌아간다)
+      document.addEventListener("fullscreenchange", () => {
+        const so = screen.orientation;
+        if (!so || !so.lock || !matchMedia("(pointer: coarse)").matches) return;
+        if (document.fullscreenElement) so.lock("landscape").catch(() => {});
+        else so.unlock();
+      });
+
       // === 제안서 (모달 안 iframe으로 /proposal/ 표시) ===
       const proposalBoxEl = document.getElementById("proposalBox");
       const proposalModal = document.getElementById("proposalModal");
