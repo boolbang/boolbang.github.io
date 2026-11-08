@@ -232,17 +232,6 @@ td.k{font-weight:700;white-space:nowrap;text-align:left}
   .contact-grid > div{padding-block:10px}
 }
 </style>
-<script>
-// 제안서는 항상 흰 바탕. 예전에 보낸 /proposal/?w 주소도 그대로 열리고,
-// ?w로 들어온 경우만 포트폴리오 링크를 흰 버전(/works/?w)으로 바꾼다 (PDF로 저장해도 이 주소가 들어간다)
-if (new URLSearchParams(location.search).has('w')) {
-  document.addEventListener('DOMContentLoaded', function(){
-    document.querySelectorAll('a[href="https://www.boolbang.com/works/"]').forEach(function(a){
-      a.href = 'https://www.boolbang.com/works/?w';
-    });
-  });
-}
-</script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
@@ -376,7 +365,7 @@ if (new URLSearchParams(location.search).has('w')) {
       </div>
     </figure>
     <div class="prose foot-note">
-      <p><b>주요 수행 실적</b>: 미술관·문화재단 전시 기록, 생산 기업 공정 촬영 및 3D 모델링, 컬렉터 전용 영상 제작, 극장 상영용 색보정, 공연장 대형 스크린 상영용 3D 영상 제작. 작업물은 <a href="https://www.boolbang.com/works/" target="_blank" rel="noopener">포트폴리오</a>에서 보실 수 있습니다.</p>
+      <p><b>주요 수행 실적</b>: 미술관·문화재단 전시 기록, 생산 기업 공정 촬영 및 3D 모델링, 컬렉터 전용 영상 제작, 극장 상영용 색보정, 공연장 대형 스크린 상영용 3D 영상 제작. 작업물은 <a href="https://www.boolbang.com/#featured" target="_blank" rel="noopener">포트폴리오</a>에서 보실 수 있습니다.</p>
     </div>
   </section>
 
@@ -475,7 +464,7 @@ if (new URLSearchParams(location.search).has('w')) {
       <div><span class="mono">회사</span><span class="v">불방 인터랙티브</span><span class="foot-note">사업자등록번호 837-04-00472</span></div>
       <div><span class="mono">이메일</span><span class="v">fromboolbang@gmail.com</span></div>
       <div><span class="mono">전화</span><span class="v">02-743-4110</span></div>
-      <div><span class="mono">포트폴리오</span><a class="v" href="https://www.boolbang.com/works/" target="_blank" rel="noopener">포트폴리오 바로가기 →</a></div>
+      <div><span class="mono">포트폴리오</span><a class="v" href="https://www.boolbang.com/#featured" target="_blank" rel="noopener">포트폴리오 바로가기 →</a></div>
       <div class="wide"><span class="mono">사무실</span><span class="v">서울 영등포구 국제금융로 / 경기 성남시 분당구 판교역로</span></div>
     </div>
   </section>
@@ -569,6 +558,14 @@ document.addEventListener('keydown', function(e){
   if (e.key === 'Escape' && embedded) {
     window.parent.postMessage({ source: 'boolbang-proposal-close' }, location.origin);
   }
+});
+// 포트폴리오 링크: 메인 모달 안에서 누르면 새 탭(배포된 사이트) 대신 같은 화면에서 포트폴리오 대표작으로 바꿔 연다.
+// 단독 페이지·PDF에서는 href(https://www.boolbang.com/#featured) 그대로 메인 대표작으로 간다
+document.addEventListener('click', function(e){
+  var a = e.target.closest('a[href$="/#featured"]');
+  if (!a || !embedded || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  window.parent.postMessage({ source: 'boolbang-proposal-portfolio' }, location.origin);
 });
 // 부모가 모달을 닫으면 다시 열 때 맨 위부터 보이게
 window.addEventListener('message', function(e){

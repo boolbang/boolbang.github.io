@@ -139,6 +139,12 @@
         }
       }
 
+      /* 포트폴리오 모달은 포트폴리오 페이지와 같은 빨강 — 불러오는 동안 흰색이 비치지 않게 */
+      #portfolioModal .portfolio-modal-content,
+      #portfolioModal .portfolio-modal-frame {
+        background-color: #ef4444;
+      }
+
       /* 제안서 모달: A4 세로 비율(210:297) — PDF로 저장했을 때와 같은 모양으로 보이게.
          높이를 화면에 맞추고 폭은 비율로 계산. 모바일(768px 이하)은 다른 모달처럼 풀스크린 */
       /* 제안서 배경(흰색)과 같게 — 불러오는 동안이나 끝까지 스크롤했을 때 다른 색이 비치지 않게 */
@@ -549,7 +555,8 @@
       );
       const portfolioFrame = document.getElementById("portfolioFrame");
 
-      function openPortfolioModal(tabKey) {
+      // swapFromModal: 다른 모달(제안서)에서 바로 넘어올 때 — 히스토리를 새로 쌓지 않고 그 자리를 이어받는다
+      function openPortfolioModal(tabKey, swapFromModal) {
         lockBodyScroll();
         // 처음 열 때 한 번만 iframe 로드. 딥링크면 해시(#video 등)를 붙여
         // 넘겨서 iframe이 스스로 해당 탭을 표시하게 한다.
@@ -568,7 +575,8 @@
         requestAnimationFrame(() => {
           portfolioModal.classList.add("is-open");
         });
-        pushModalHistory(closePortfolioModal);
+        if (swapFromModal) activeModalClose = closePortfolioModal;
+        else pushModalHistory(closePortfolioModal);
         if (tabKey) setPortfolioHash(tabKey);
       }
 
@@ -611,7 +619,7 @@
       function setPortfolioLightboxOpen(open, dark = true) {
         portfolioLightboxOpen = open;
         // 확대 보기 배경이 검정이라 검은 X 버튼이 묻힌다 → 흰 원 + 검은 X로 반전
-        // (작업 모음(/works/)의 크게 보기는 흰 바탕이라 dark:false로 와서 그대로 둔다)
+        // (작업 모음(/works/)의 크게 보기는 빨강 바탕이라 dark:false로 와서 그대로 둔다)
         portfolioModal.classList.toggle("has-dark-frame", open && dark);
       }
 
@@ -742,8 +750,15 @@
       // iframe 안에 포커스가 있을 때 누른 ESC는 /proposal/ 페이지가 메시지로 알려준다
       window.addEventListener("message", (e) => {
         if (e.origin !== location.origin) return;
-        if ((e.data || {}).source !== "boolbang-proposal-close") return;
-        if (proposalModal.classList.contains("is-open")) requestCloseModal();
+        const src = (e.data || {}).source;
+        if (!proposalModal.classList.contains("is-open")) return;
+        if (src === "boolbang-proposal-close") requestCloseModal();
+        // 제안서 안 포트폴리오 링크 → 제안서를 닫고 같은 화면에서 포트폴리오 대표작을 연다
+        else if (src === "boolbang-proposal-portfolio") {
+          activeModalClose = null;
+          closeProposalModal();
+          openPortfolioModal("featured", true);
+        }
       });
     </script>
   </body>

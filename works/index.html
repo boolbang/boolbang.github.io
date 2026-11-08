@@ -5,22 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Works | 불방 인터랙티브</title>
 <meta name="description" content="불방 인터랙티브 작업 모음" />
-<!-- 고객 전달용 단독 페이지. 메인(index.html)에서는 링크하지 않고 주소(/works/)로만 공유한다.
-     단, 메인 포트폴리오 모달의 첫 화면(대표작 탭)이 /works/?w&embed 로 이 페이지를 끼워 쓴다 -->
+<!-- 메인 포트폴리오 모달의 첫 화면(대표작 탭)이 /works/?embed 로 끼워 쓰는 페이지.
+     단독으로 보여주지 않는다 — 주소로 바로 들어오면(예전에 보낸 /works/ 링크) 메인의 대표작(/#featured)으로 보낸다 -->
+<script>
+if (window.top === window) location.replace("/#featured");
+</script>
 <meta name="robots" content="noindex" />
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="불방 인터랙티브" />
-<meta property="og:title" content="Works | 불방 인터랙티브" />
-<meta property="og:description" content="불방 인터랙티브 작업 모음" />
-<meta property="og:url" content="https://www.boolbang.com/works/" />
-<meta property="og:image" content="https://www.boolbang.com/images/logo_card.webp" />
 <link rel="icon" href="/images/boolpavi_64.png" type="image/png" />
 <link rel="apple-touch-icon" href="/images/boolpavi_180.png" />
 <!-- 글꼴은 사이트 공통 D2Coding만 사용 (외부 폰트 금지) -->
 <link rel="stylesheet" href="/css/fonts.css" />
 <style>
 /* 레이아웃: 위 메뉴(이름·분류·Contact) → 작업 목차(번호·제목·분류·VID/IMG) → 작업별 섹션(첫 장은 2칸, 나머지 1칸, 4열) → 아래 연락처.
-   색은 제안서(/proposal/)와 같은 빨강 바탕 + 먹색 글자 — 제안서와 함께 보내는 한 벌로 보이게. 글꼴은 D2Coding 하나 */
+   색은 빨강 바탕 + 먹색 글자 한 가지뿐(제안서는 흰 바탕이지만 이 페이지는 항상 빨강). 글꼴은 D2Coding 하나 */
 :root{
   --bg:#ef4444;
   --ink:#140808;
@@ -104,6 +101,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
 .viewer .vframe{position:relative;width:min(100%,calc((100vh - 80px) * 16 / 9));aspect-ratio:16/9;background:#000;overflow:hidden;cursor:default}
 .viewer .vframe iframe{position:absolute;top:0;left:-1px;width:calc(100% + 2px);height:100%;border:0}
 .viewer .x{position:absolute;top:18px;right:var(--pad);color:var(--mute)}
+/* 영상 남은 시간 (Close 맞은편 왼쪽 위). 영상이 아닐 땐 비어 있어 안 보인다 */
+.viewer .remain{position:absolute;top:18px;left:var(--pad);font-variant-numeric:tabular-nums;cursor:default}
 body.lock{overflow:hidden}
 
 /* ── 휴대폰 ── */
@@ -117,12 +116,7 @@ body.lock{overflow:hidden}
   .media{grid-template-columns:repeat(2,minmax(0,1fr))}
   .m.big{grid-row:auto}
 }
-/* 기업용 흰 버전 (/works/?w) — 흰 제안서(/proposal/?w)에서 넘어올 때 같은 색으로 */
-html.white{--bg:#fff}
 </style>
-<script>
-if (new URLSearchParams(location.search).has('w')) document.documentElement.classList.add('white');
-</script>
 </head>
 <body id="top">
 
@@ -146,6 +140,7 @@ if (new URLSearchParams(location.search).has('w')) document.documentElement.clas
 </footer>
 
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="크게 보기">
+  <span class="remain" id="vRemain" aria-live="off"></span>
   <button class="x" aria-label="닫기">Close ✕</button>
   <div id="vStage"></div>
 </div>
@@ -175,6 +170,14 @@ const WORKS = [
     desc: "Interview film",
     media: [
       { v: "5b2c486a3cf6b5d9111cd676713e8101", t: 55 },
+    ],
+  },
+  {
+    title: "Entertainment",
+    cat: "Video",
+    desc: "Entertainment film",
+    media: [
+      { v: "75a51d0ceba1a46520deda96e0d8b723", t: 331 },
     ],
   },
   {
@@ -287,7 +290,7 @@ const filters = document.getElementById("filters");
   const b = document.createElement("button");
   b.textContent = c;
   b.dataset.c = c;
-  // 주소의 ?w(흰 버전)는 남긴다 — 필터를 누른 뒤 주소를 복사해 보내도 같은 색으로 열리게
+  // 주소의 ?embed 등은 남긴다
   b.onclick = () => { history.replaceState(null, "", location.pathname + location.search + (c === "All" ? "" : "#" + c.toLowerCase())); setFilter(c); };
   filters.appendChild(b);
 });
@@ -324,6 +327,7 @@ function hideViewer() {
   viewer.classList.remove("open");
   document.body.classList.remove("lock");
   vStage.innerHTML = ""; // 플레이어를 지워 재생·요금을 멈춘다
+  vRemain.textContent = "";
 }
 // Close·배경·Esc로 닫을 때도 넣어 둔 기록을 되돌려, 다음 뒤로가기가 한 번 헛돌지 않게
 function closeViewer() {
@@ -331,9 +335,36 @@ function closeViewer() {
   else hideViewer();
 }
 window.addEventListener("popstate", () => { if (viewer.classList.contains("open")) hideViewer(); });
-const openVideo = el => openViewer(
-  `<div class="vframe"><iframe src="${el.dataset.src}"
-    allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen; xr-spatial-tracking;" allowfullscreen></iframe></div>`);
+const openVideo = el => {
+  openViewer(
+    `<div class="vframe"><iframe src="${el.dataset.src}"
+      allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen; xr-spatial-tracking;" allowfullscreen></iframe></div>`);
+  if (el.dataset.src.startsWith(STREAM)) watchRemain(vStage.querySelector("iframe"));
+};
+
+/* ── 남은 시간 카운트다운: Stream 플레이어 SDK로 재생 위치를 읽어 "-03:21"처럼 표시 ── */
+const vRemain = document.getElementById("vRemain");
+let streamSdk;
+// SDK는 영상을 처음 열 때 한 번만 받는다
+const loadStreamSdk = () => streamSdk || (streamSdk = new Promise((res, rej) => {
+  const s = document.createElement("script");
+  s.src = "https://embed.cloudflarestream.com/embed/sdk.latest.js";
+  s.onload = () => res(window.Stream);
+  s.onerror = rej;
+  document.head.appendChild(s);
+}));
+const clock = sec => `${pad(Math.floor(sec / 60))}:${pad(Math.floor(sec % 60))}`;
+function watchRemain(iframe) {
+  loadStreamSdk().then(Stream => {
+    if (!iframe.isConnected) return; // 받는 사이 창을 닫았으면 그만
+    const player = Stream(iframe);
+    const show = () => {
+      if (!iframe.isConnected || !(player.duration > 0)) return;
+      vRemain.textContent = "-" + clock(Math.max(0, player.duration - player.currentTime));
+    };
+    ["loadedmetadata", "durationchange", "timeupdate", "seeked"].forEach(ev => player.addEventListener(ev, show));
+  }).catch(() => {}); // SDK를 못 받아도 영상은 그대로 재생된다
+}
 
 works.addEventListener("click", e => {
   const v = e.target.closest(".m.vid");
@@ -345,7 +376,7 @@ works.addEventListener("keydown", e => {
   const v = e.target.closest(".m.vid");
   if (v && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openVideo(v); }
 });
-// 영상 바깥(흰 배경)이나 Close를 누르면 닫힘. 영상 틀 안을 누를 땐 닫지 않는다
+// 영상 바깥(배경)이나 Close를 누르면 닫힘. 영상 틀 안을 누를 땐 닫지 않는다
 viewer.onclick = e => { if (!e.target.closest(".vframe")) closeViewer(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && viewer.classList.contains("open")) closeViewer(); });
 // 다른 탭으로 가면 열린 영상은 닫는다 (요금 방지)
