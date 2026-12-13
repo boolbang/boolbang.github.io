@@ -76,6 +76,9 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
 /* 사진은 칸 위에 띄워 채운다 — 원본 크기가 줄 높이 계산에 끼어들면 세로로 긴 그림이 큰 칸을 늘려 옆 칸과 어긋난다 */
 .m img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;transition:opacity .4s}
 .m img.wait{opacity:0}
+/* 반복 영상: 사진처럼 칸을 채우고 소리 없이 자동 재생·반복 */
+.m video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.m.loop{cursor:zoom-in}
 .m.img{cursor:zoom-in}
 .m.vid{cursor:pointer}
 /* 영상 칸 가운데 재생 버튼 — 먹색 원 + 빨강 삼각형. 마우스를 올리면 살짝 커진다 */
@@ -96,7 +99,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
 .viewer{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;align-items:center;justify-content:center;padding:56px var(--pad) var(--pad);cursor:zoom-out}
 .viewer.open{display:flex}
 #vStage{width:100%;height:100%;display:flex;align-items:center;justify-content:center;min-height:0}
-.viewer img{max-width:100%;max-height:100%;object-fit:contain}
+.viewer img,.viewer video{max-width:100%;max-height:100%;object-fit:contain}
 /* 영상: 16:9 틀을 화면 폭·높이 중 작은 쪽에 맞춘다 */
 .viewer .vframe{position:relative;width:min(100%,calc((100vh - 80px) * 16 / 9));aspect-ratio:16/9;background:#000;overflow:hidden;cursor:default}
 .viewer .vframe iframe{position:absolute;top:0;left:-1px;width:calc(100% + 2px);height:100%;border:0}
@@ -152,6 +155,7 @@ body.lock{overflow:hidden}
    · 사진: { img: "/images/…" }
    · 영상: { v: "<Stream 영상 ID>", t: 썸네일 초 } — 누르기 전엔 썸네일만, 누르면 크게 보기 창에서 재생
      직접 만든 썸네일을 쓰려면 thumb 추가: { v: "…", thumb: "/images/works/interview.webp" } (16:9 권장)
+   · 반복 영상: { loop: "/images/….mp4" } — 소리 없는 짧은 mp4. 화면에 보일 때만 자동 재생·반복, 누르면 크게 보기
    · 3D 모델: { model: "<Sketchfab 모델 ID>", thumb: "썸네일 주소" } — 누르면 크게 보기 창에서 돌려볼 수 있다
    media의 첫 번째가 큰 칸(2칸)이 된다.
    ============================================================ */
@@ -187,17 +191,18 @@ const WORKS = [
     media: [
       // Sketchfab 3D 모델 (포트폴리오 3D, VFX 탭과 같은 모델). 썸네일은 Sketchfab oEmbed가 주는 대표 이미지
       { model: "21e9a8ac1bb4452ca6b3d8f1766219c1", thumb: "https://media.sketchfab.com/models/21e9a8ac1bb4452ca6b3d8f1766219c1/thumbnails/979b245a48a24f69b860185f8d0993e5/806e99731d134281965a8e14855be985.jpeg" },
+      // 캐릭터 모델링: 반복 영상 → 전신 → 얼굴 클로즈업
+      { loop: "/images/3D/0001-0250.mp4" },
+      { img: "/images/3D/high_hyun_fullbody.webp" },
+      { img: "/images/3D/high_hyun.webp" },
       { img: "/images/3D/workascii.webp" },
       { img: "/images/3D/motteprocess%20(2).webp" },
       { img: "/images/3D/mottefin%20(2).webp" },
       { img: "/images/3D/3dsample%20(2).webp" },
-      // 3D 렌더 ↔ 실제 현장 사진 짝: 공장 라인(3d_2 ↔ 3d_6, 3d_4), 건물(3d_1, 3d_3 ↔ 3d_5)
+      // 3D 렌더: 공장 라인(3d_2), 건물(3d_1, 3d_3)
       { img: "/images/3D/3d_2.webp" },
-      { img: "/images/3D/3d_6.webp" },
-      { img: "/images/3D/3d_4.webp" },
       { img: "/images/3D/3d_1.webp" },
       { img: "/images/3D/3d_3.webp" },
-      { img: "/images/3D/3d_5.webp" },
       { img: "/images/3D/idea%20(5).jpg" },
       { img: "/images/3D/L_side%20copy.webp" },
     ],
@@ -270,6 +275,7 @@ WORKS.forEach((w, i) => {
       if (m.v) return embed(`${STREAM}${m.v}/iframe?primaryColor=%23CE2B37&autoplay=true`,
         m.thumb || `${STREAM}${m.v}/thumbnails/thumbnail.jpg?time=${m.t}s&height=600`, "VIDEO", "영상 재생");
       if (m.model) return embed(`https://sketchfab.com/models/${m.model}/embed?autostart=1`, m.thumb, "3D MODEL", "3D 모델 보기");
+      if (m.loop) return `<div class="m loop${big}"><video src="${m.loop}" muted loop playsinline preload="metadata" aria-label="${w.title}"></video></div>`;
       return `<div class="m img${big}"><img class="wait" src="${m.img}" alt="${w.title}" loading="lazy" decoding="async" /></div>`;
     }).join("")}</div>`;
   works.appendChild(sec);
@@ -283,6 +289,13 @@ document.querySelectorAll(".m img").forEach(img => {
   const show = () => img.classList.remove("wait");
   img.complete ? show() : (img.onload = img.onerror = show);
 });
+
+// 반복 영상은 화면에 보일 때만 재생(안 보이면 멈춰 데이터·배터리 절약)
+const loopIO = "IntersectionObserver" in window && new IntersectionObserver(es => es.forEach(e => {
+  const v = e.target;
+  if (e.isIntersecting && !document.hidden) { const p = v.play(); if (p) p.catch(() => {}); } else v.pause();
+}), { threshold: 0.1 });
+document.querySelectorAll(".m.loop video").forEach(v => loopIO ? loopIO.observe(v) : (v.autoplay = true));
 
 /* ── 분류 필터 (주소 끝 #video 처럼 분류를 붙여 공유 가능) ── */
 const filters = document.getElementById("filters");
@@ -370,7 +383,9 @@ works.addEventListener("click", e => {
   const v = e.target.closest(".m.vid");
   if (v) return openVideo(v);
   const p = e.target.closest(".m.img");
-  if (p) openViewer(`<img src="${p.querySelector("img").src}" alt="" />`);
+  if (p) return openViewer(`<img src="${p.querySelector("img").src}" alt="" />`);
+  const l = e.target.closest(".m.loop");
+  if (l) openViewer(`<video src="${l.querySelector("video").src}" autoplay muted loop playsinline></video>`);
 });
 works.addEventListener("keydown", e => {
   const v = e.target.closest(".m.vid");

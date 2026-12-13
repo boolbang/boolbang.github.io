@@ -120,9 +120,9 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 40px 20px;
       }
-      /* 10번 잡다영상(모자이크)은 한 줄 전체를 쓴다 */
-      .video-item:has(.video-mosaic) {
-        grid-column: 1 / -1;
+      /* 잡다 탭: 사진 아래에 영상 모자이크 */
+      .etc-videos {
+        margin-top: 28px;
       }
       /* 영상 위 번호 + 분류 (번호는 JS가 자동으로 붙임, 분류는 data-label) */
       .video-cap {
@@ -153,7 +153,7 @@
         display: block;
       }
 
-      /* 모자이크 영상 목록(10번 잡다영상) — 앨범처럼 "줄마다 높이를 맞추는" 배치.
+      /* 모자이크 영상 목록(잡다 탭) — 앨범처럼 "줄마다 높이를 맞추는" 배치.
          타일 폭을 영상 비율(--ar = 가로/세로, JS가 썸네일에서 읽어 넣음)에 비례시켜
          한 줄의 타일이 같은 높이로 폭을 꽉 채운다. 가로 영상이 위에 먼저 깔리고,
          세로 영상(.is-portrait)은 아래 별도 줄에 더 크게 모아 가운데 정렬한다.
@@ -202,7 +202,7 @@
       .video-poster:hover img {
         opacity: 0.85;
       }
-      /* 1-8번 재생 전 화면: 16:9 프레임을 꽉 채우는 중간 지점 썸네일 */
+      /* 비디오 탭 재생 전 화면: 16:9 프레임을 꽉 채우는 중간 지점 썸네일 */
       .video-poster {
         position: absolute;
         inset: 0;
@@ -216,7 +216,7 @@
         display: block;
         transition: opacity 0.2s ease;
       }
-      /* 가운데 재생 버튼 (플레이어 강조색과 같은 이탈리안 레드) — 1-8번·9번 공용 */
+      /* 가운데 재생 버튼 (플레이어 강조색과 같은 이탈리안 레드) — 비디오 탭·잡다 모자이크 공용 */
       .video-tile::after,
       .video-poster::after {
         content: "";
@@ -520,7 +520,7 @@
         <button class="portfolio-tab" data-key="photo" data-src="/html/portfolio_photo.html">
           사진
         </button>
-        <button class="portfolio-tab" data-key="3d" data-src="/html/portfolio_vfx.html">
+        <button class="portfolio-tab" data-key="3d" data-src="/html/portfolio_3d.html">
           3D, VFX
         </button>
         <button class="portfolio-tab" data-key="sketch" data-src="/html/portfolio_sketch.html">
@@ -598,7 +598,8 @@
 
       // 조각 삽입 후 처리 (innerHTML은 <script>를 실행하지 않으므로 여기서 초기화)
       function afterRender(src) {
-        if (src.includes("portfolio_video")) initVideoGallery();
+        // 비디오 탭(16:9 영상들)·잡다 탭(영상 모자이크) 모두 같은 초기화
+        if (contentEl.querySelector(".video-gallery")) initVideoGallery();
         // innerHTML로 넣은 영상은 브라우저에 따라 autoplay가 안 걸릴 수 있어 직접 재생
         contentEl.querySelectorAll("video.gallery-loop").forEach((v) => {
           v.muted = true;
@@ -616,8 +617,8 @@
       function initVideoGallery() {
         const gallery = contentEl.querySelector(".video-gallery");
         if (!gallery) return;
+        // 잡다 탭은 모자이크 타일만 있고 .video-item이 없다 (그래도 아래 타일 초기화는 해야 함)
         const items = Array.from(gallery.querySelectorAll(".video-item"));
-        if (!items.length) return;
 
         // 영상 위 번호 + 분류 캡션 (01 티저, 02 티저 …)
         items.forEach((item, i) => {
@@ -654,7 +655,7 @@
           return el;
         }
 
-        // 1-8번 재생 전 화면: 영상 중간 지점 썸네일(data-thumb) + 재생 버튼.
+        // 비디오 탭 재생 전 화면: 영상 중간 지점 썸네일(data-thumb) + 재생 버튼.
         // 클릭하면 다른 영상을 멈추고 그 자리에 플레이어를 넣어 바로 재생.
         // 썸네일이 없으면 플레이어를 바로 넣는다
         function resetFrame(fr) {
@@ -686,7 +687,7 @@
           fr.frame.replaceChildren(poster);
         }
 
-        // 모자이크 타일(10번 잡다영상): 클릭한 타일 자리에 플레이어를 열고,
+        // 모자이크 타일(잡다 탭 영상): 클릭한 타일 자리에 플레이어를 열고,
         // 한 번에 하나만 재생되게 나머지는 iframe을 떼어내 썸네일로 되돌린다
         const tiles = Array.from(gallery.querySelectorAll(".video-tile"));
         function stopTiles(except) {
@@ -730,7 +731,7 @@
           });
         });
 
-        // 1-8번 중 재생 중인 플레이어를 떼어내고 썸네일(재생 전) 화면으로 되돌린다
+        // 비디오 탭에서 재생 중인 플레이어를 떼어내고 썸네일(재생 전) 화면으로 되돌린다
         function stopFrames() {
           frames.forEach((fr) => {
             if (fr.thumb && fr.frame && fr.frame.querySelector("iframe")) resetFrame(fr);
