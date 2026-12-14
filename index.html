@@ -139,18 +139,18 @@
         }
       }
 
-      /* 포트폴리오 모달은 포트폴리오 페이지와 같은 빨강 — 불러오는 동안 흰색이 비치지 않게 */
+      /* 포트폴리오 모달은 포트폴리오 페이지와 같은 미색 — 불러오는 동안 다른 색이 비치지 않게 */
       #portfolioModal .portfolio-modal-content,
       #portfolioModal .portfolio-modal-frame {
-        background-color: #ef4444;
+        background-color: #f4f1ea;
       }
 
       /* 제안서 모달: A4 세로 비율(210:297) — PDF로 저장했을 때와 같은 모양으로 보이게.
          높이를 화면에 맞추고 폭은 비율로 계산. 모바일(768px 이하)은 다른 모달처럼 풀스크린 */
-      /* 제안서 배경(흰색)과 같게 — 불러오는 동안이나 끝까지 스크롤했을 때 다른 색이 비치지 않게 */
+      /* 제안서 배경(미색 #F4F1EA)과 같게 — 불러오는 동안이나 끝까지 스크롤했을 때 다른 색이 비치지 않게 */
       #proposalModal .portfolio-modal-content,
       #proposalModal .portfolio-modal-frame {
-        background-color: #ffffff;
+        background-color: #f4f1ea;
       }
       @media (min-width: 769px) {
         #proposalModal .portfolio-modal-content {
@@ -618,7 +618,7 @@
       function setPortfolioLightboxOpen(open, dark = true) {
         portfolioLightboxOpen = open;
         // 확대 보기 배경이 검정이라 검은 X 버튼이 묻힌다 → 흰 원 + 검은 X로 반전
-        // (작업 모음(/works/)의 크게 보기는 빨강 바탕이라 dark:false로 와서 그대로 둔다)
+        // (대표작 화면의 크게 보기는 밝은 미색 바탕이라 dark:false로 와서 그대로 둔다)
         portfolioModal.classList.toggle("has-dark-frame", open && dark);
       }
 
